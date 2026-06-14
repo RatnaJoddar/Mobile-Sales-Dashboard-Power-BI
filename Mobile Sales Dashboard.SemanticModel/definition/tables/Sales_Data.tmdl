@@ -1,0 +1,160 @@
+table Sales_Data
+	lineageTag: 9a4134e3-6e52-41c4-b22a-efe5ff655374
+
+	measure 'Total Sales' = SUMX(Sales_Data,Sales_Data[Units Sold]*Sales_Data[Price Per Unit])
+		formatString: 0
+		lineageTag: 98f04b48-c0dc-442a-b575-f090a9144dc1
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	measure 'Total Quantity' = ```
+			SUM(Sales_Data[Units Sold]) 
+			```
+		formatString: 0
+		lineageTag: d12717c6-37a5-4106-97fe-41fad30424b2
+
+	measure Transactions = ```
+			COUNTROWS(Sales_Data) 
+			```
+		formatString: 0
+		lineageTag: 52524957-1901-4c59-89f0-62edeec430b8
+
+	measure Average = ```
+			AVERAGE(Sales_Data[Price Per Unit]) 
+			```
+		formatString: 0
+		lineageTag: 5a9eb57a-f04f-46b5-be99-dad6c7b41b7b
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column 'Transaction ID'
+		dataType: int64
+		formatString: 0
+		lineageTag: d9e96fb2-670f-4c15-84ce-2991eb24bd04
+		summarizeBy: count
+		sourceColumn: Transaction ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 1d1b5286-f059-445c-a860-42b41c84a146
+		summarizeBy: none
+		sourceColumn: Date
+
+		variation Variation
+			isDefault
+			relationship: 9dea2bb8-1e9a-43f3-8f38-36d477075e8b
+			defaultHierarchy: LocalDateTable_04662dc9-d6ec-45e3-887b-b2fbb4e5d0e1.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Day Name'
+		dataType: string
+		lineageTag: 685bc1ca-6fea-4383-8eb0-9a5e2fe38e62
+		summarizeBy: none
+		sourceColumn: Day Name
+
+		annotation SummarizationSetBy = Automatic
+
+	column Brand
+		dataType: string
+		lineageTag: 93a3a808-097b-4f8b-9325-b30792118147
+		summarizeBy: none
+		sourceColumn: Brand
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Units Sold'
+		dataType: int64
+		formatString: 0
+		lineageTag: bdfdd68a-a4b0-4ffc-8cc8-89250dd8dd97
+		summarizeBy: sum
+		sourceColumn: Units Sold
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Price Per Unit'
+		dataType: double
+		lineageTag: f417f41d-8ec3-416a-ac54-055744b2dd2e
+		summarizeBy: sum
+		sourceColumn: Price Per Unit
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Customer Name'
+		dataType: string
+		lineageTag: 0e0f9b0c-d36a-4a72-a712-ff145bda3e2d
+		summarizeBy: none
+		sourceColumn: Customer Name
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Customer Age'
+		dataType: int64
+		formatString: 0
+		lineageTag: ab176f50-d7ae-4c80-a948-e249563c4f6f
+		summarizeBy: sum
+		sourceColumn: Customer Age
+
+		annotation SummarizationSetBy = Automatic
+
+	column City
+		dataType: string
+		lineageTag: 1d8ae779-ade8-4dcc-adf5-985437344d70
+		summarizeBy: none
+		sourceColumn: City
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Payment Method'
+		dataType: string
+		lineageTag: 432bb27a-1898-45f8-a93b-42db6a268237
+		summarizeBy: none
+		sourceColumn: Payment Method
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Customer Ratings'
+		dataType: int64
+		formatString: 0
+		lineageTag: 208612c8-1e3e-4844-86d5-4c0e8c0a40cd
+		summarizeBy: sum
+		sourceColumn: Customer Ratings
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Mobile Model'
+		dataType: string
+		lineageTag: 0d2ece4d-4a62-417e-9564-c208151a680e
+		summarizeBy: none
+		sourceColumn: Mobile Model
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Sales_Data = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("D:\Course Updates\30 Day Series\Power BI\BI Practice Files\Source Data\Day - 30 - Mobile Sales Data.xlsx"), null, true),
+				    Sheet1_Sheet = Source{[Item="Sheet1",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Sheet1_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Transaction ID", Int64.Type}, {"Day", type text}, {"Month", type text}, {"Year", type text}, {"Day Name", type text}, {"Brand", type text}, {"Units Sold", Int64.Type}, {"Price Per Unit", type number}, {"Customer Name", type text}, {"Customer Age", Int64.Type}, {"City", type text}, {"Payment Method", type text}, {"Customer Ratings", Int64.Type}, {"Mobile Model", type text}}),
+				    #"Added Custom" = Table.AddColumn(#"Changed Type", "Date", each [Day]&"-"&[Month]&"-"&[Year]),
+				    #"Changed Type1" = Table.TransformColumnTypes(#"Added Custom",{{"Date", type date}}),
+				    #"Reordered Columns" = Table.ReorderColumns(#"Changed Type1",{"Transaction ID", "Date", "Day", "Month", "Year", "Day Name", "Brand", "Units Sold", "Price Per Unit", "Customer Name", "Customer Age", "City", "Payment Method", "Customer Ratings", "Mobile Model"}),
+				    #"Removed Columns" = Table.RemoveColumns(#"Reordered Columns",{"Day", "Month", "Year", "Day Name"}),
+				    #"Inserted Day Name" = Table.AddColumn(#"Removed Columns", "Day Name", each Date.DayOfWeekName([Date]), type text),
+				    #"Reordered Columns1" = Table.ReorderColumns(#"Inserted Day Name",{"Transaction ID", "Date", "Day Name", "Brand", "Units Sold", "Price Per Unit", "Customer Name", "Customer Age", "City", "Payment Method", "Customer Ratings", "Mobile Model"})
+				in
+				    #"Reordered Columns1"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
